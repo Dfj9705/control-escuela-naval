@@ -236,5 +236,10 @@ class Cadete extends Model
         return $this->hasMany(MeritoDisciplinario::class);
     }
 
+    public function participacionesPafe(): HasMany
+    {
+        return $this->hasMany(ParticipacionPafe::class, 'cadete_id');
+    }
+
 
 }

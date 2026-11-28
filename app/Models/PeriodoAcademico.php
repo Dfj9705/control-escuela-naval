@@ -38,4 +38,9 @@ class PeriodoAcademico extends Model
             'periodo_academico_id'
         );
     }
+
+    public function jornadasPafe(): HasMany
+    {
+        return $this->hasMany(JornadaPafe::class, 'periodo_academico_id');
+    }
 }
