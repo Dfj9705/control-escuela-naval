@@ -68,6 +68,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'sanciones_disciplinarias.enviar_firma',
             'sanciones_disciplinarias.confirmar',
             'sanciones_disciplinarias.ver',
+
+            'pruebas_fisicas_pafe.ver',
         ];
 
         foreach ($permissions as $permission) {
