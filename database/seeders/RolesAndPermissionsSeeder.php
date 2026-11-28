@@ -70,6 +70,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'sanciones_disciplinarias.ver',
 
             'pruebas_fisicas_pafe.ver',
+
+            'jornadas_pafe.ver',
+            'jornadas_pafe.crear',
         ];
 
         foreach ($permissions as $permission) {
