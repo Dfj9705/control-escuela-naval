@@ -17,6 +17,7 @@ use Illuminate\Validation\ValidationException;
 use App\Models\AsignacionSemestre;
 use App\Models\Semestre;
 use Filament\Notifications\Notification;
+use App\Models\ParticipacionPafe;
 
 class JornadaPafeResource extends Resource
 {
@@ -227,6 +228,61 @@ class JornadaPafeResource extends Resource
                     })
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Cerrar'),
+
+                Tables\Actions\Action::make('registrarMotivoPendiente')
+                    ->label('Registrar motivo pendiente')
+                    ->icon('heroicon-o-pencil-square')
+                    ->visible(fn(): bool => static::canCreate())
+                    ->form([
+                        Forms\Components\Select::make('participacion_id')
+                            ->label('Cadete')
+                            ->options(fn(JornadaPafe $record): array => $record->participaciones()
+                                ->where('estado', ParticipacionPafe::ESTADO_PENDIENTE)
+                                ->with('cadete.persona')
+                                ->get()
+                                ->sortBy(fn(ParticipacionPafe $participacion): string =>
+                                    $participacion->cadete->persona->nombre_completo)
+                                ->mapWithKeys(fn(ParticipacionPafe $participacion): array => [
+                                    $participacion->id => $participacion->cadete->persona->nombre_completo,
+                                ])
+                                ->all())
+                            ->searchable()
+                            ->required(),
+
+                        Forms\Components\Select::make('motivo')
+                            ->label('Motivo')
+                            ->options([
+                                ParticipacionPafe::MOTIVO_AUSENCIA => 'Ausencia',
+                                ParticipacionPafe::MOTIVO_REBAJO_MEDICO => 'Rebajo médico',
+                                'sin_motivo' => 'Quitar motivo',
+                            ])
+                            ->required()
+                            ->rule('in:ausencia,rebajo_medico,sin_motivo'),
+                    ])
+                    ->action(function (JornadaPafe $record, array $data): void {
+                        abort_unless(static::canCreate(), 403);
+
+                        DB::transaction(function () use ($record, $data): void {
+                            $participacion = $record->participaciones()
+                                ->whereKey($data['participacion_id'])
+                                ->where('estado', ParticipacionPafe::ESTADO_PENDIENTE)
+                                ->lockForUpdate()
+                                ->first();
+
+                            if ($participacion === null) {
+                                throw ValidationException::withMessages([
+                                    'participacion_id' => 'El cadete debe tener una participación pendiente en esta jornada.',
+                                ]);
+                            }
+
+                            $participacion->update([
+                                'motivo_pendiente' => $data['motivo'] === 'sin_motivo'
+                                    ? null
+                                    : $data['motivo'],
+                            ]);
+                        });
+                    })
+                    ->successNotificationTitle('Motivo actualizado'),
             ])
             ->defaultSort('fecha_programada', 'desc');
     }
