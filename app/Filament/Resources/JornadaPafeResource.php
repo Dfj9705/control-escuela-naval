@@ -207,6 +207,26 @@ class JornadaPafeResource extends Resource
                             ->title("Participantes nuevos: {$agregados}")
                             ->send();
                     }),
+
+                Tables\Actions\Action::make('verParticipantes')
+                    ->label('Ver participantes')
+                    ->icon('heroicon-o-users')
+                    ->visible(fn(): bool => static::canViewAny())
+                    ->modalHeading('Participantes de la jornada')
+                    ->modalContent(function (JornadaPafe $record): \Illuminate\Contracts\View\View {
+                        abort_unless(static::canViewAny(), 403);
+
+                        $participaciones = $record->participaciones()
+                            ->with('cadete.persona')
+                            ->get()
+                            ->sortBy(fn($participacion) => $participacion->cadete->persona->nombre_completo);
+
+                        return view('filament.pafe.participantes-jornada', [
+                            'participaciones' => $participaciones,
+                        ]);
+                    })
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Cerrar'),
             ])
             ->defaultSort('fecha_programada', 'desc');
     }
