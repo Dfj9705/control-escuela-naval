@@ -786,6 +786,46 @@ class JornadaPafeResource extends Resource
                                 ->send();
                         }),
 
+                    Tables\Actions\Action::make('imprimirBoleta')
+                        ->label('Imprimir boleta')
+                        ->icon('heroicon-o-printer')
+                        ->visible(fn(): bool => static::canViewAny()
+                            && (auth()->user()?->can('intentos_pafe.imprimir') ?? false))
+                        ->modalSubmitActionLabel('Abrir PDF')
+                        ->form([
+                            Forms\Components\Select::make('intento_id')
+                                ->label('Cadete')
+                                ->options(fn(JornadaPafe $record): array => IntentoPafe::query()
+                                    ->whereHas('participacion', fn(Builder $query): Builder =>
+                                        $query->where('jornada_pafe_id', $record->id))
+                                    ->where('estado', IntentoPafe::ESTADO_CONFIRMADO)
+                                    ->with('participacion.cadete.persona')
+                                    ->get()
+                                    ->sortBy(fn(IntentoPafe $intento): string =>
+                                        $intento->participacion->cadete->persona->nombre_completo)
+                                    ->mapWithKeys(fn(IntentoPafe $intento): array => [
+                                        $intento->id => $intento->participacion->cadete->persona->nombre_completo,
+                                    ])
+                                    ->all())
+                                ->searchable()
+                                ->required(),
+                        ])
+                        ->action(function (JornadaPafe $record, array $data) {
+                            abort_unless(
+                                static::canViewAny()
+                                && (auth()->user()?->can('intentos_pafe.imprimir') ?? false),
+                                403
+                            );
+
+                            $intento = IntentoPafe::query()
+                                ->whereHas('participacion', fn(Builder $query): Builder =>
+                                    $query->where('jornada_pafe_id', $record->id))
+                                ->where('estado', IntentoPafe::ESTADO_CONFIRMADO)
+                                ->findOrFail($data['intento_id']);
+
+                            return redirect()->route('pafe.boleta', $intento);
+                        }),
+
                 ])
                     ->button()
                     ->label('Acciones')

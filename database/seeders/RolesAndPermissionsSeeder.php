@@ -76,6 +76,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
             'intentos_pafe.registrar',
             'intentos_pafe.confirmar',
+            'intentos_pafe.imprimir',
         ];
 
         foreach ($permissions as $permission) {
