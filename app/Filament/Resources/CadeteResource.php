@@ -365,6 +365,7 @@ class CadeteResource extends Resource
             RelationManagers\AsignacionesSemestreRelationManager::class,
             AsignacionesPelotonRelationManager::class,
             RelationManagers\SancionesDisciplinariasRelationManager::class,
+            RelationManagers\IntentosPafeRelationManager::class,
         ];
     }
 
