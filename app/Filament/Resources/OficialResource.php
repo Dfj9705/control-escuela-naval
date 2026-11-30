@@ -169,7 +169,7 @@ class OficialResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('oficiales.ver') ?? false;
     }
 
     public static function canView($record): bool
@@ -179,12 +179,12 @@ class OficialResource extends Resource
 
     public static function canCreate(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('oficiales.crear') ?? false;
     }
 
     public static function canEdit($record): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('oficiales.editar') ?? false;
     }
 
     public static function canDelete($record): bool

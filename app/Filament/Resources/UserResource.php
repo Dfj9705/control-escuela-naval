@@ -226,7 +226,7 @@ class UserResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('usuarios.ver') ?? false;
     }
 
     public static function canView($record): bool

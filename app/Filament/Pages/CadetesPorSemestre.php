@@ -30,7 +30,7 @@ class CadetesPorSemestre extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('asignaciones.ver') ?? false;
     }
 
     public function table(Table $table): Table

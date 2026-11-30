@@ -263,7 +263,7 @@ class PersonaResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('personas.ver') ?? false;
     }
 
     public static function canView($record): bool
@@ -273,12 +273,12 @@ class PersonaResource extends Resource
 
     public static function canCreate(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('personas.crear') ?? false;
     }
 
     public static function canEdit($record): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('personas.editar') ?? false;
     }
 
     public static function canDelete($record): bool

@@ -39,7 +39,7 @@ class PromocionSemestre extends Page
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('asignaciones.promover') ?? false;
     }
 
     public ?array $data = [];

@@ -102,7 +102,7 @@ class GradoResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('grados.ver') ?? false;
     }
 
     public static function canView($record): bool
@@ -112,12 +112,12 @@ class GradoResource extends Resource
 
     public static function canCreate(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('grados.crear') ?? false;
     }
 
     public static function canEdit($record): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('grados.editar') ?? false;
     }
 
     public static function canDelete($record): bool

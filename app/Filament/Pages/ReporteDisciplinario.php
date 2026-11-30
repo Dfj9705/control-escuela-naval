@@ -44,13 +44,7 @@ class ReporteDisciplinario extends Page
 
     public static function canAccess(): bool
     {
-        $user = auth()->user();
-
-        return $user !== null
-            && (
-                $user->hasRole('superadministrador')
-                || $user->can('reportes.ver')
-            );
+        return auth()->user()?->can('reportes.ver') ?? false;
     }
 
 

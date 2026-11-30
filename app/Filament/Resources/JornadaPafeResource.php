@@ -844,7 +844,6 @@ class JornadaPafeResource extends Resource
     public static function puedeConfirmarIntentos(): bool
     {
         return static::canViewAny()
-            && (auth()->user()?->getDirectPermissions()
-                ->contains('name', 'intentos_pafe.confirmar') || (auth()->user()?->hasRole('superadministrador')) ?? false);
+            && (auth()->user()?->can('intentos_pafe.confirmar') ?? false);
     }
 }

@@ -147,7 +147,7 @@ class MeritoDisciplinarioResource extends Resource
                     ->visible(
                         fn(MeritoDisciplinario $record): bool =>
                             $record->estado === MeritoDisciplinario::ESTADO_VIGENTE
-                            && auth()->user()?->hasRole('superadministrador')
+                            && (auth()->user()?->can('meritos_disciplinarios.anular') ?? false)
                     )
                     ->form([
                         Forms\Components\Textarea::make('motivo_anulacion')
@@ -164,6 +164,8 @@ class MeritoDisciplinarioResource extends Resource
                     )
                     ->modalSubmitActionLabel('Confirmar anulación')
                     ->action(function (MeritoDisciplinario $record, array $data): void {
+                        abort_unless(auth()->user()?->can('meritos_disciplinarios.anular'), 403);
+
                         $actualizados = MeritoDisciplinario::query()
                             ->whereKey($record->getKey())
                             ->where(
@@ -215,12 +217,12 @@ class MeritoDisciplinarioResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('meritos_disciplinarios.ver') ?? false;
     }
 
     public static function canCreate(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('meritos_disciplinarios.crear') ?? false;
     }
 
     public static function canEdit($record): bool

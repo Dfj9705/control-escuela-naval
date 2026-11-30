@@ -117,11 +117,13 @@
             Total de cadetes: {{ $asignaciones->count() }}
         </div>
     </x-filament::section>
-    @if (count($cadetesSeleccionados) > 0)
-        <div class="flex justify-end">
-            {{ $this->confirmarPromocionAction }}
-        </div>
-    @endif
+    @can('asignaciones.promover')
+        @if (count($cadetesSeleccionados) > 0)
+            <div class="flex justify-end">
+                {{ $this->confirmarPromocionAction }}
+            </div>
+        @endif
+    @endcan
 
 <x-filament-actions::modals />
 

@@ -77,6 +77,28 @@ class RolesAndPermissionsSeeder extends Seeder
             'intentos_pafe.registrar',
             'intentos_pafe.confirmar',
             'intentos_pafe.imprimir',
+
+            // Permisos delegables de Filament
+            'asignaciones.promover',
+            'cargos.crear',
+            'cargos.editar',
+            'cargos.ver',
+            'grados.crear',
+            'grados.editar',
+            'grados.ver',
+            'meritos_disciplinarios.anular',
+            'meritos_disciplinarios.crear',
+            'meritos_disciplinarios.ver',
+            'oficiales.crear',
+            'oficiales.editar',
+            'oficiales.ver',
+            'personas.crear',
+            'personas.editar',
+            'personas.ver',
+            'promociones.crear',
+            'promociones.editar',
+            'promociones.ver',
+            'reportes.ver',
         ];
 
         foreach ($permissions as $permission) {
@@ -92,6 +114,9 @@ class RolesAndPermissionsSeeder extends Seeder
             'operador_cadetes',
             'consulta',
             'cadete',
+            'jefatura_estudios',
+            'operador_pafe',
+            'comandancia_cadetes',
         ];
 
         foreach ($roles as $role) {
@@ -100,6 +125,9 @@ class RolesAndPermissionsSeeder extends Seeder
                 'guard_name' => 'web',
             ]);
         }
+
+        Role::findByName('superadministrador', 'web')
+            ->syncPermissions(Permission::query()->where('guard_name', 'web')->get());
 
         // Cadete: consulta de su información
         Role::findByName('cadete', 'web')
@@ -145,6 +173,35 @@ class RolesAndPermissionsSeeder extends Seeder
 
                 'pelotones.ver',
 
+            ]);
+
+        Role::findByName('jefatura_estudios', 'web')
+            ->givePermissionTo([
+                'cadetes.ver',
+                'periodos.ver',
+                'periodos.crear',
+                'periodos.editar',
+                'promociones.ver',
+                'promociones.crear',
+                'promociones.editar',
+                'asignaciones.ver',
+                'asignaciones.promover',
+            ]);
+
+        Role::findByName('operador_pafe', 'web')
+            ->givePermissionTo([
+                'pruebas_fisicas_pafe.ver',
+                'jornadas_pafe.ver',
+                'jornadas_pafe.crear',
+                'intentos_pafe.registrar',
+            ]);
+
+        Role::findByName('comandancia_cadetes', 'web')
+            ->givePermissionTo([
+                'pruebas_fisicas_pafe.ver',
+                'jornadas_pafe.ver',
+                'intentos_pafe.confirmar',
+                'intentos_pafe.imprimir',
             ]);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

@@ -20,7 +20,7 @@ class PruebaFisicaPafeResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') || auth()->user()?->can('pruebas_fisicas_pafe.ver') ?? false;
+        return auth()->user()?->can('pruebas_fisicas_pafe.ver') ?? false;
     }
 
     public static function table(Table $table): Table

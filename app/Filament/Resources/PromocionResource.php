@@ -106,7 +106,7 @@ class PromocionResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('promociones.ver') ?? false;
     }
 
     public static function canView($record): bool
@@ -116,12 +116,12 @@ class PromocionResource extends Resource
 
     public static function canCreate(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('promociones.crear') ?? false;
     }
 
     public static function canEdit($record): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('promociones.editar') ?? false;
     }
 
     public static function canDelete($record): bool

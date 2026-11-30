@@ -105,7 +105,7 @@ class CargoResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('cargos.ver') ?? false;
     }
 
     public static function canView($record): bool
@@ -115,12 +115,12 @@ class CargoResource extends Resource
 
     public static function canCreate(): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('cargos.crear') ?? false;
     }
 
     public static function canEdit($record): bool
     {
-        return auth()->user()?->hasRole('superadministrador') ?? false;
+        return auth()->user()?->can('cargos.editar') ?? false;
     }
 
     public static function canDelete($record): bool
