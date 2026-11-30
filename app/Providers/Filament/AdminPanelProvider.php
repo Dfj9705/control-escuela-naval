@@ -28,6 +28,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandLogo(asset('images/eng_logo.png'))
+            ->favicon(asset('images/eng_logo.png'))
             ->brandName('Control Escuela Naval')
             ->brandLogoHeight(fn() => request()->routeIs('filament.admin.auth.login') ? '10rem' : '2.5rem')
             ->colors([
