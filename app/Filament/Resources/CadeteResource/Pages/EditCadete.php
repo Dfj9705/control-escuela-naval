@@ -5,6 +5,7 @@ namespace App\Filament\Resources\CadeteResource\Pages;
 use App\Filament\Resources\CadeteResource;
 use App\Filament\Widgets\ResumenDisciplinarioCadete;
 use App\Models\Cadete;
+use App\Services\Cadetes\ClasificarPerfilBiofisico;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -87,9 +88,15 @@ class EditCadete extends EditRecord
                 'genero',
                 'peso_libras',
                 'estatura_metros',
-                'perfil_biofisico',
             ]);
 
+
+            $datosCadete['perfil_biofisico'] = app(ClasificarPerfilBiofisico::class)
+                ->clasificar(
+                    $data['fecha_nacimiento'] ?? null,
+                    $datosCadete['peso_libras'] ?? null,
+                    $datosCadete['estatura_metros'] ?? null,
+                );
             // 4. Actualizar el cadete
             $record->update($datosCadete);
 

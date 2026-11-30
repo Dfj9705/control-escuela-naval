@@ -13,7 +13,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use App\Filament\Resources\CadeteResource\RelationManagers\AsignacionesPelotonRelationManager;
-
+use App\Services\Cadetes\ClasificarPerfilBiofisico;
 class CadeteResource extends Resource
 {
     protected static ?string $model = Cadete::class;
@@ -102,6 +102,7 @@ class CadeteResource extends Resource
 
                         Forms\Components\DatePicker::make('fecha_nacimiento')
                             ->label('Fecha de nacimiento')
+                            ->live()
                             ->native(false),
                     ])
                     ->columns(2),
@@ -206,7 +207,7 @@ class CadeteResource extends Resource
                             ->maxValue(9999.99)
                             ->rule('decimal:0,2')
                             ->step(0.01)
-                            ->live(onBlur: true),
+                            ->live(debounce: 500),
 
                         Forms\Components\TextInput::make('estatura_metros')
                             ->label('Estatura')
@@ -216,11 +217,22 @@ class CadeteResource extends Resource
                             ->maxValue(99.999)
                             ->rule('decimal:0,3')
                             ->step(0.001)
-                            ->live(onBlur: true),
+                            ->live(debounce: 500),
 
-                        Forms\Components\TextInput::make('perfil_biofisico')
+                        Forms\Components\Placeholder::make('perfil_biofisico_calculado')
                             ->label('Perfil biofísico')
-                            ->maxLength(100),
+                            ->content(function (Forms\Get $get): string {
+
+
+                                return app(ClasificarPerfilBiofisico::class)
+                                    ->clasificar(
+                                        $get('fecha_nacimiento'),
+                                        $get('peso_libras'),
+                                        $get('estatura_metros'),
+                                    ) ?? '--';
+
+                            })
+                            ->dehydrated(false),
 
                         Forms\Components\Placeholder::make('imc_calculado')
                             ->label('IMC')

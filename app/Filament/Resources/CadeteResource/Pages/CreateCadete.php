@@ -5,6 +5,7 @@ namespace App\Filament\Resources\CadeteResource\Pages;
 use App\Filament\Resources\CadeteResource;
 use App\Models\Cadete;
 use App\Models\Persona;
+use App\Services\Cadetes\ClasificarPerfilBiofisico;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -49,8 +50,14 @@ class CreateCadete extends CreateRecord
                 'genero',
                 'peso_libras',
                 'estatura_metros',
-                'perfil_biofisico',
             ]);
+
+            $datosCadete['perfil_biofisico'] = app(ClasificarPerfilBiofisico::class)
+                ->clasificar(
+                    $data['fecha_nacimiento'] ?? null,
+                    $datosCadete['peso_libras'] ?? null,
+                    $datosCadete['estatura_metros'] ?? null,
+                );
 
             // 4. Asociar la persona creada
             $datosCadete['persona_id'] = $persona->id;
