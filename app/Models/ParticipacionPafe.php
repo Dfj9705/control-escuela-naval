@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ParticipacionPafe extends Model
 {
@@ -36,5 +37,11 @@ class ParticipacionPafe extends Model
     public function intentos(): HasMany
     {
         return $this->hasMany(IntentoPafe::class, 'participacion_pafe_id');
+    }
+
+    public function intentoConfirmado(): HasOne
+    {
+        return $this->hasOne(IntentoPafe::class, 'participacion_pafe_id')
+            ->where('intentos_pafe.estado', IntentoPafe::ESTADO_CONFIRMADO);
     }
 }
