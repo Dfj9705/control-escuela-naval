@@ -70,8 +70,17 @@
     <p><strong>Observaciones:</strong> {{ $intento->observaciones }}</p>
 @endif
 
-<div class="firma">
-    _________________________________<br>
-    {{ $examinador->grado?->nombre }} {{ $examinador->persona->nombre_completo }}<br>
-    <strong>Oficial examinador</strong>
-</div>
+<table style="width: 100%; margin-top: 40pt; page-break-inside: avoid;">
+    <tr>
+        <td style="width: 50%; text-align: center; vertical-align: top;">
+            _________________________________<br>
+            {{ $examinador->grado?->nombre }} <br> {{ $examinador->persona->nombre_completo }}<br>
+            <strong>Oficial examinador</strong>
+        </td>
+        <td style="width: 50%; text-align: center; vertical-align: top;">
+            _________________________________<br>
+            {{ $cadete->grado?->nombre }} <br> {{ $cadete->persona->nombre_completo }}<br>
+            <strong>Cadete examinado</strong>
+        </td>
+    </tr>
+</table>
