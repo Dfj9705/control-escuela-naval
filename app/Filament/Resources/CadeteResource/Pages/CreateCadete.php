@@ -46,6 +46,10 @@ class CreateCadete extends CreateRecord
                 'promocion_id',
                 'fecha_ingreso',
                 'estado',
+                'genero',
+                'peso_libras',
+                'estatura_metros',
+                'perfil_biofisico',
             ]);
 
             // 4. Asociar la persona creada

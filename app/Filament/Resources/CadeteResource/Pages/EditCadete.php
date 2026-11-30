@@ -84,6 +84,10 @@ class EditCadete extends EditRecord
                 'promocion_id',
                 'fecha_ingreso',
                 'estado',
+                'genero',
+                'peso_libras',
+                'estatura_metros',
+                'perfil_biofisico',
             ]);
 
             // 4. Actualizar el cadete

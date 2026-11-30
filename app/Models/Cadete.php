@@ -18,12 +18,18 @@ class Cadete extends Model
         'grado_id',
         'fecha_ingreso',
         'estado',
+        'genero',
+        'peso_libras',
+        'estatura_metros',
+        'perfil_biofisico',
     ];
 
     protected function casts(): array
     {
         return [
             'fecha_ingreso' => 'date',
+            'peso_libras' => 'decimal:2',
+            'estatura_metros' => 'decimal:3',
         ];
     }
 

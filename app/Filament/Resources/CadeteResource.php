@@ -187,6 +187,61 @@ class CadeteResource extends Resource
                             ->native(false),
                     ])
                     ->columns(2),
+                Forms\Components\Section::make('Datos físicos')
+                    ->schema([
+                        Forms\Components\Select::make('genero')
+                            ->label('Género')
+                            ->options([
+                                'masculino' => 'Masculino',
+                                'femenino' => 'Femenino',
+                            ])
+                            ->native(false)
+                            ->rule('in:masculino,femenino'),
+
+                        Forms\Components\TextInput::make('peso_libras')
+                            ->label('Peso')
+                            ->suffix('lb')
+                            ->numeric()
+                            ->minValue(0.01)
+                            ->maxValue(9999.99)
+                            ->rule('decimal:0,2')
+                            ->step(0.01)
+                            ->live(onBlur: true),
+
+                        Forms\Components\TextInput::make('estatura_metros')
+                            ->label('Estatura')
+                            ->suffix('m')
+                            ->numeric()
+                            ->minValue(0.001)
+                            ->maxValue(99.999)
+                            ->rule('decimal:0,3')
+                            ->step(0.001)
+                            ->live(onBlur: true),
+
+                        Forms\Components\TextInput::make('perfil_biofisico')
+                            ->label('Perfil biofísico')
+                            ->maxLength(100),
+
+                        Forms\Components\Placeholder::make('imc_calculado')
+                            ->label('IMC')
+                            ->content(function (Forms\Get $get): string {
+                                $peso = $get('peso_libras');
+                                $estatura = $get('estatura_metros');
+
+                                if (
+                                    !is_numeric($peso) || !is_numeric($estatura)
+                                    || (float) $peso <= 0 || (float) $estatura <= 0
+                                ) {
+                                    return '—';
+                                }
+
+                                $imc = ((float) $peso * 0.45359237) / ((float) $estatura ** 2);
+
+                                return number_format($imc, 2, '.', '');
+                            })
+                            ->dehydrated(false),
+                    ])
+                    ->columns(2),
             ]);
     }
 

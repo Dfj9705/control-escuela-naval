@@ -27,6 +27,7 @@ class IntentoPafe extends Model
         'estatura_metros',
         'perfil_biofisico',
         'imc',
+        'nota_final'
     ];
 
     protected function casts(): array

@@ -73,6 +73,9 @@ class RolesAndPermissionsSeeder extends Seeder
 
             'jornadas_pafe.ver',
             'jornadas_pafe.crear',
+
+            'intentos_pafe.registrar',
+            'intentos_pafe.confirmar',
         ];
 
         foreach ($permissions as $permission) {
