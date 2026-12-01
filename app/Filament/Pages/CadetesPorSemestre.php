@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\AsignacionSemestre;
+use App\Models\Peloton;
 use App\Models\PeriodoAcademico;
 use App\Models\Semestre;
 use Filament\Pages\Page;
@@ -109,6 +110,33 @@ class CadetesPorSemestre extends Page implements HasTable
                     ->label('Semestre')
                     ->relationship('semestre', 'nombre')
                     ->preload(),
+
+                Tables\Filters\SelectFilter::make('peloton_id')
+                    ->label('Pelotón')
+                    ->options(fn(): array => Peloton::query()
+                        ->orderBy('nombre')
+                        ->pluck('nombre', 'id')
+                        ->all())
+                    ->searchable()
+                    ->query(function (Builder $query, array $data): Builder {
+                        $pelotonId = $data['value'] ?? null;
+
+                        if (blank($pelotonId)) {
+                            return $query;
+                        }
+
+                        $hoy = today()->toDateString();
+
+                        return $query->whereHas(
+                            'cadete.asignacionesPeloton',
+                            fn(Builder $asignaciones): Builder => $asignaciones
+                                ->where('peloton_id', $pelotonId)
+                                ->whereDate('fecha_inicio', '<=', $hoy)
+                                ->where(fn(Builder $vigencia): Builder => $vigencia
+                                    ->whereNull('fecha_fin')
+                                    ->orWhereDate('fecha_fin', '>=', $hoy))
+                        );
+                    }),
             ])
             ->defaultSort('id', 'desc')
             ->paginated([10, 25, 50]);
