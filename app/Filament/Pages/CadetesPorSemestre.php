@@ -58,32 +58,20 @@ class CadetesPorSemestre extends Page implements HasTable
                     ->getStateUsing(
                         fn(AsignacionSemestre $record): string =>
                             $record->cadete?->persona?->nombre_completo ?? ''
-                    ),
+                    )->sortable([
+                            'segundo_apellido',
+                            'primer_apellido',
+                            'segundo_nombre',
+                            'primer_nombre',
+                        ]),
 
-                Tables\Columns\TextColumn::make('cadete.grado.abreviatura')
-                    ->label('Grado'),
-
-                Tables\Columns\TextColumn::make('cadete.promocion.numero')
-                    ->label('Promoción')
-                    ->sortable(),
-
-                Tables\Columns\TextColumn::make('semestre.nombre')
-                    ->label('Semestre')
-                    ->badge()
-                    ->sortable()
-                    ->color('info'),
-
-                Tables\Columns\TextColumn::make('periodoAcademico.anio')
-                    ->label('Año'),
-
-                Tables\Columns\TextColumn::make('periodoAcademico.numero')
-                    ->label('Período')
-                    ->formatStateUsing(
-                        fn($state): string =>
-                            (int) $state === 1
-                            ? 'Primero'
-                            : 'Segundo'
-                    ),
+                Tables\Columns\TextColumn::make('cadete.grado.abreviatura')->label('Grado'),
+                Tables\Columns\TextColumn::make('cadete.promocion.numero')->label('Promoción')->sortable(),
+                Tables\Columns\TextColumn::make('semestre.nombre')->label('Semestre')->badge()->sortable()->color('info'),
+                Tables\Columns\TextColumn::make('periodoAcademico.anio')->label('Año'),
+                Tables\Columns\TextColumn::make('periodoAcademico.numero')->label('Período')->formatStateUsing(
+                    fn($state): string => (int) $state === 1 ? 'Primero' : 'Segundo'
+                ),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('periodo_academico_id')
