@@ -68,6 +68,17 @@ class OficialResource extends Resource
                             ])
                             ->preload()
                             ->required()
+                            ->createOptionForm(fn(Form $form): Form => PersonaResource::form($form))
+                            ->createOptionAction(fn(Forms\Components\Actions\Action $action) => $action
+                                ->label('Crear persona')
+                                ->modalHeading('Crear persona')
+                                ->modalSubmitActionLabel('Guardar persona')
+                                ->authorize(fn(): bool => static::canCreate() && PersonaResource::canCreate()))
+                            ->createOptionUsing(function (array $data): int {
+                                abort_unless(static::canCreate() && PersonaResource::canCreate(), 403);
+
+                                return Persona::create($data)->getKey();
+                            })
                             ->disabledOn('edit'),
 
                         Forms\Components\Select::make('grado_id')
