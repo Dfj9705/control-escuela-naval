@@ -54,6 +54,7 @@ class CadetesPorSemestre extends Page implements HasTable
 
                 Tables\Columns\TextColumn::make('cadete.persona.nombre_completo')
                     ->label('Nombre completo')
+                    ->sortable()
                     ->getStateUsing(
                         fn(AsignacionSemestre $record): string =>
                             $record->cadete?->persona?->nombre_completo ?? ''
@@ -63,11 +64,13 @@ class CadetesPorSemestre extends Page implements HasTable
                     ->label('Grado'),
 
                 Tables\Columns\TextColumn::make('cadete.promocion.numero')
-                    ->label('Promoción'),
+                    ->label('Promoción')
+                    ->sortable(),
 
                 Tables\Columns\TextColumn::make('semestre.nombre')
                     ->label('Semestre')
                     ->badge()
+                    ->sortable()
                     ->color('info'),
 
                 Tables\Columns\TextColumn::make('periodoAcademico.anio')
