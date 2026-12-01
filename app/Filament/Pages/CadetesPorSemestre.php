@@ -55,6 +55,12 @@ class CadetesPorSemestre extends Page implements HasTable
                 Tables\Columns\TextColumn::make('cadete.persona.nombre_completo')
                     ->label('Nombre completo')
                     ->sortable()
+                    ->searchable([
+                        'segundo_apellido',
+                        'primer_apellido',
+                        'segundo_nombre',
+                        'primer_nombre',
+                    ])
                     ->getStateUsing(
                         fn(AsignacionSemestre $record): string =>
                             $record->cadete?->persona?->nombre_completo ?? ''

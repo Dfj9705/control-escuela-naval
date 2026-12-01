@@ -282,6 +282,12 @@ class CadeteResource extends Resource
 
                 Tables\Columns\TextColumn::make('persona.primer_nombre')
                     ->label('Nombre completo')
+                    ->searchable([
+                        'segundo_apellido',
+                        'primer_apellido',
+                        'segundo_nombre',
+                        'primer_nombre',
+                    ])
                     ->formatStateUsing(
                         fn(Cadete $record) =>
                             $record->persona?->nombre_completo ?? 'Sin nombre'
