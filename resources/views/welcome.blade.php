@@ -49,7 +49,7 @@
 <body>
     <main>
         <img src="{{ asset('images/eng_logo.png') }}" alt="Escudo de la Escuela Naval de Guatemala">
-        <a href="{{ route('filament.admin.pages.dashboard') }}">Ingresar al sistema</a>
+        <a href="{{ route('filament.admin.pages.inicio') }}">Ingresar al sistema</a>
     </main>
 </body>
 </html>
