@@ -137,6 +137,12 @@ class OfertaCursoResource extends Resource
                     'unique' => 'Ya existe una oferta para esta asignatura, período y grupo.',
                 ]),
 
+            Forms\Components\Select::make('esquema_evaluacion')
+                ->label('Esquema de evaluación')
+                ->options(OfertaCurso::ESQUEMAS_EVALUACION)
+                ->in(array_keys(OfertaCurso::ESQUEMAS_EVALUACION))
+                ->helperText('Seleccioná el esquema que Jefatura aplicará a esta oferta.'),
+
             Forms\Components\Select::make('instructor_user_id')
                 ->label('Instructor responsable')
                 ->options(fn(): array => User::role('instructor')

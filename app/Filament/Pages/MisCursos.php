@@ -18,6 +18,7 @@ use Filament\Forms;
 use Filament\Forms\Get;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
+use App\Services\Academico\ValidadorEsquemaEvaluacion;
 
 class MisCursos extends Page implements HasForms, HasTable
 {
@@ -250,6 +251,9 @@ class MisCursos extends Page implements HasForms, HasTable
                     ->orderBy('id')
                     ->get();
 
+                $erroresEsquema = app(ValidadorEsquemaEvaluacion::class)
+                    ->errores($oferta, $evaluaciones);
+
                 $inscripciones = $oferta->inscripciones()
                     ->with(['asignacionSemestre.cadete.persona', 'calificaciones'])
                     ->get()
@@ -311,6 +315,7 @@ class MisCursos extends Page implements HasForms, HasTable
                     'consolidado' => $consolidado,
                     'aporteTotal' => $aporteTotalCentavos / 100,
                     'ponderacionesCompletas' => $ponderacionesCompletas,
+                    'erroresEsquema' => $erroresEsquema,
                 ]);
             });
     }

@@ -15,8 +15,16 @@ class OfertaCurso extends Model
         'periodo_academico_id',
         'grupo',
         'instructor_user_id',
+        'esquema_evaluacion'
     ];
 
+
+    public const ESQUEMAS_EVALUACION = [
+        'ordinario_dos_parciales' => 'Ordinario con dos parciales',
+        'ingles_americano' => 'Inglés Americano',
+        'fisico_deportivo' => 'Físico-deportivo',
+        'octavo_pendiente' => 'Octavo semestre · ponderación pendiente',
+    ];
     public function pensumCurso(): BelongsTo
     {
         return $this->belongsTo(PensumCurso::class);

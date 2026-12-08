@@ -1,3 +1,18 @@
+@if ($erroresEsquema !== [])
+    <div class="mb-4" role="status">
+        <p class="font-medium">
+            Configuración pendiente para el cierre
+        </p>
+
+        <ul class="list-disc pl-5 text-sm">
+            @foreach ($erroresEsquema as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@else
+    <p class="mb-4 text-sm">Esquema de evaluación válido.</p>
+@endif
 @if ($evaluaciones->isEmpty())
     <p>Esta oferta todavía no tiene evaluaciones configuradas.</p>
 @elseif ($inscripciones->isEmpty())
