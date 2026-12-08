@@ -11,6 +11,7 @@ class Curso extends Model
     protected $fillable = [
         'nombre',
         'activo',
+        'codigo',
     ];
 
     protected function casts(): array

@@ -32,6 +32,14 @@ class CursoResource extends Resource
                 ->required()
                 ->maxLength(255),
 
+            Forms\Components\TextInput::make('codigo')
+                ->label('Código')
+                ->placeholder('NAV-I')
+                ->maxLength(30)
+                ->regex('/\A[A-Z0-9]+(?:-[A-Z0-9]+)*\z/')
+                ->unique(ignoreRecord: true)
+                ->helperText('Usá mayúsculas, números y guiones.'),
+
             Forms\Components\Toggle::make('activo')
                 ->label('Activo')
                 ->default(true),
@@ -46,6 +54,12 @@ class CursoResource extends Resource
                     ->label('Curso')
                     ->searchable()
                     ->sortable(),
+
+                Tables\Columns\TextColumn::make('codigo')
+                    ->label('Código')
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('—'),
 
                 Tables\Columns\IconColumn::make('activo')
                     ->label('Activo')
