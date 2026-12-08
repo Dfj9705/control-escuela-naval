@@ -124,6 +124,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'jefatura_estudios',
             'operador_pafe',
             'comandancia_cadetes',
+            'instructor',
         ];
 
         foreach ($roles as $role) {

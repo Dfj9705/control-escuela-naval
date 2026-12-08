@@ -6,6 +6,7 @@ use App\Filament\Resources\OfertaCursoResource\Pages;
 use App\Filament\Resources\OfertaCursoResource\RelationManagers;
 use App\Filament\Resources\OfertaCursoResource\RelationManagers\InscripcionesRelationManager;
 use App\Models\OfertaCurso;
+use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -19,6 +20,7 @@ use App\Models\PeriodoAcademico;
 use App\Models\Semestre;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 
 class OfertaCursoResource extends Resource
@@ -133,6 +135,23 @@ class OfertaCursoResource extends Resource
                 ->validationMessages([
                     'unique' => 'Ya existe una oferta para esta asignatura, período y grupo.',
                 ]),
+
+            Forms\Components\Select::make('instructor_user_id')
+                ->label('Instructor responsable')
+                ->options(fn(): array => User::role('instructor')
+                    ->with('persona')
+                    ->orderBy('name')
+                    ->get()
+                    ->mapWithKeys(fn(User $usuario): array => [
+                        $usuario->id => $usuario->persona?->nombre_completo ?: $usuario->name,
+                    ])
+                    ->all())
+                ->searchable()
+                ->rule(fn(Forms\Components\Select $component) =>
+                    Rule::in(array_keys($component->getOptions())))
+                ->validationMessages([
+                    'in' => 'Seleccioná una cuenta que tenga el rol de instructor.',
+                ]),
         ])->columns(2);
     }
 
@@ -157,7 +176,16 @@ class OfertaCursoResource extends Resource
 
                 Tables\Columns\TextColumn::make('grupo')
                     ->label('Grupo'),
+
+                Tables\Columns\TextColumn::make('instructor.name')
+                    ->label('Instructor')
+                    ->formatStateUsing(fn(OfertaCurso $record): string =>
+                        $record->instructor?->persona?->nombre_completo
+                        ?: $record->instructor?->name
+                        ?: 'Sin asignar')
+                    ->placeholder('Sin asignar'),
             ])
+            ->modifyQueryUsing(fn($query) => $query->with('instructor.persona'))
             ->actions([
                 Tables\Actions\EditAction::make(),
             ]);

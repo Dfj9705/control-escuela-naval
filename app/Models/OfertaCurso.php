@@ -14,6 +14,7 @@ class OfertaCurso extends Model
         'pensum_curso_id',
         'periodo_academico_id',
         'grupo',
+        'instructor_user_id',
     ];
 
     public function pensumCurso(): BelongsTo
@@ -29,5 +30,10 @@ class OfertaCurso extends Model
     public function inscripciones(): HasMany
     {
         return $this->hasMany(InscripcionCurso::class);
+    }
+
+    public function instructor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'instructor_user_id');
     }
 }
