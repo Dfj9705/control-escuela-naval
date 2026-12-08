@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\OfertaCursoResource\Pages;
 use App\Filament\Resources\OfertaCursoResource\RelationManagers;
+use App\Filament\Resources\OfertaCursoResource\RelationManagers\InscripcionesRelationManager;
 use App\Models\OfertaCurso;
 use Filament\Forms;
 use Filament\Forms\Form;
@@ -165,7 +166,7 @@ class OfertaCursoResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            InscripcionesRelationManager::class,
         ];
     }
 

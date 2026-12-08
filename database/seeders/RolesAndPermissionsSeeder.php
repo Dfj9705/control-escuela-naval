@@ -105,6 +105,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'pensums.ver',
             'pensums.crear',
             'pensums.editar',
+            'inscripciones_curso.crear',
         ];
 
         foreach ($permissions as $permission) {
@@ -198,6 +199,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'pensums.ver',
                 'pensums.crear',
                 'pensums.editar',
+                'inscripciones_curso.crear',
             ]);
 
         Role::findByName('operador_pafe', 'web')

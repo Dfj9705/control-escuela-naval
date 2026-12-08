@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\PensumResource\RelationManagers;
 
 use App\Filament\Resources\PensumResource;
+use App\Models\Curso;
+use App\Models\PensumCurso;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -76,6 +78,7 @@ class PensumCursosRelationManager extends RelationManager
 
                 Tables\Actions\DeleteAction::make()
                     ->label('Quitar del pensum')
+                    ->recordTitle(fn(PensumCurso $record): string => $record->curso->nombre)
                     ->authorize(fn(): bool => $this->canModifyAssignments()),
             ]);
     }
