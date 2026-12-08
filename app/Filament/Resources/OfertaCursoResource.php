@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\OfertaCursoResource\Pages;
 use App\Filament\Resources\OfertaCursoResource\RelationManagers;
+use App\Filament\Resources\OfertaCursoResource\RelationManagers\EvaluacionesRelationManager;
 use App\Filament\Resources\OfertaCursoResource\RelationManagers\InscripcionesRelationManager;
 use App\Models\OfertaCurso;
 use App\Models\User;
@@ -195,6 +196,8 @@ class OfertaCursoResource extends Resource
     {
         return [
             InscripcionesRelationManager::class,
+            EvaluacionesRelationManager::class,
+
         ];
     }
 

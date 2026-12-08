@@ -36,4 +36,9 @@ class OfertaCurso extends Model
     {
         return $this->belongsTo(User::class, 'instructor_user_id');
     }
+
+    public function evaluaciones(): HasMany
+    {
+        return $this->hasMany(EvaluacionCurso::class);
+    }
 }
