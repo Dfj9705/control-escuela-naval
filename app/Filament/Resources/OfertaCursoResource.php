@@ -1,0 +1,207 @@
+<?php
+
+namespace App\Filament\Resources;
+
+use App\Filament\Resources\OfertaCursoResource\Pages;
+use App\Filament\Resources\OfertaCursoResource\RelationManagers;
+use App\Models\OfertaCurso;
+use Filament\Forms;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use App\Models\Pensum;
+use App\Models\PensumCurso;
+use App\Models\PeriodoAcademico;
+use App\Models\Semestre;
+use Filament\Forms\Get;
+use Filament\Forms\Set;
+use Illuminate\Validation\Rules\Unique;
+
+class OfertaCursoResource extends Resource
+{
+    protected static ?string $model = OfertaCurso::class;
+
+    protected static ?string $navigationIcon = 'heroicon-o-calendar-days';
+
+    protected static ?string $navigationGroup = 'Organización académica';
+
+    protected static ?string $modelLabel = 'Oferta de curso';
+
+    protected static ?string $pluralModelLabel = 'Ofertas de cursos';
+
+    public static function form(Form $form): Form
+    {
+        return $form->schema([
+            Forms\Components\Select::make('periodo_academico_id')
+                ->label('Período académico')
+                ->options(fn(): array => PeriodoAcademico::query()
+                    ->orderByDesc('anio')
+                    ->orderByDesc('numero')
+                    ->get()
+                    ->mapWithKeys(fn(PeriodoAcademico $periodo): array => [
+                        $periodo->id => "{$periodo->anio}-{$periodo->numero}",
+                    ])
+                    ->all())
+                ->searchable()
+                ->required()
+                ->disabledOn('edit'),
+
+            Forms\Components\Select::make('pensum_id')
+                ->label('Pensum')
+                ->options(fn(): array => Pensum::query()
+                    ->where('activo', true)
+                    ->orderBy('nombre')
+                    ->get()
+                    ->mapWithKeys(fn(Pensum $pensum): array => [
+                        $pensum->id => "{$pensum->nombre} — {$pensum->version}",
+                    ])
+                    ->all())
+                ->searchable()
+                ->required()
+                ->visibleOn('create')
+                ->dehydrated(false)
+                ->live()
+                ->afterStateUpdated(function (Set $set): void {
+                    $set('semestre_id', null);
+                    $set('pensum_curso_id', null);
+                }),
+
+            Forms\Components\Select::make('semestre_id')
+                ->label('Semestre')
+                ->options(fn(Get $get): array => Semestre::query()
+                    ->whereIn('id', PensumCurso::query()
+                        ->select('semestre_id')
+                        ->where('pensum_id', $get('pensum_id')))
+                    ->orderBy('numero')
+                    ->pluck('nombre', 'id')
+                    ->all())
+                ->required()
+                ->visibleOn('create')
+                ->dehydrated(false)
+                ->live()
+                ->afterStateUpdated(fn(Set $set) => $set('pensum_curso_id', null)),
+
+            Forms\Components\Select::make('pensum_curso_id')
+                ->label('Asignatura')
+                ->options(fn(Get $get): array => PensumCurso::query()
+                    ->with('curso')
+                    ->where('pensum_id', $get('pensum_id'))
+                    ->where('semestre_id', $get('semestre_id'))
+                    ->whereHas('pensum', fn($query) => $query->where('activo', true))
+                    ->whereHas('curso', fn($query) => $query->where('activo', true))
+                    ->get()
+                    ->sortBy('curso.nombre')
+                    ->mapWithKeys(fn(PensumCurso $asignatura): array => [
+                        $asignatura->id => $asignatura->curso->nombre,
+                    ])
+                    ->all())
+                ->searchable()
+                ->required()
+                ->visibleOn('create'),
+
+            Forms\Components\Placeholder::make('asignatura_actual')
+                ->label('Asignatura del pensum')
+                ->content(function (?OfertaCurso $record): string {
+                    $asignatura = $record?->pensumCurso;
+
+                    if (!$asignatura) {
+                        return '';
+                    }
+
+                    return "{$asignatura->curso->nombre} — {$asignatura->semestre->nombre}"
+                        . " · {$asignatura->pensum->nombre} ({$asignatura->pensum->version})";
+                })
+                ->visibleOn('edit'),
+
+            Forms\Components\TextInput::make('grupo')
+                ->label('Grupo')
+                ->required()
+                ->maxLength(50)
+                ->unique(
+                    table: 'ofertas_curso',
+                    column: 'grupo',
+                    ignoreRecord: true,
+                    modifyRuleUsing: fn(Unique $rule, Get $get, ?OfertaCurso $record): Unique =>
+                        $rule
+                            ->where('pensum_curso_id', $record?->pensum_curso_id ?? $get('pensum_curso_id'))
+                            ->where('periodo_academico_id', $record?->periodo_academico_id ?? $get('periodo_academico_id')),
+                )
+                ->validationMessages([
+                    'unique' => 'Ya existe una oferta para esta asignatura, período y grupo.',
+                ]),
+        ])->columns(2);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                Tables\Columns\TextColumn::make('pensumCurso.curso.nombre')
+                    ->label('Asignatura')
+                    ->searchable(),
+
+                Tables\Columns\TextColumn::make('pensumCurso.pensum.version')
+                    ->label('Versión del pensum'),
+
+                Tables\Columns\TextColumn::make('pensumCurso.semestre.nombre')
+                    ->label('Semestre'),
+
+                Tables\Columns\TextColumn::make('periodoAcademico.anio')
+                    ->label('Período')
+                    ->formatStateUsing(fn(OfertaCurso $record): string =>
+                        "{$record->periodoAcademico->anio}-{$record->periodoAcademico->numero}"),
+
+                Tables\Columns\TextColumn::make('grupo')
+                    ->label('Grupo'),
+            ])
+            ->actions([
+                Tables\Actions\EditAction::make(),
+            ]);
+    }
+
+    public static function getRelations(): array
+    {
+        return [
+            //
+        ];
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListOfertaCursos::route('/'),
+            'create' => Pages\CreateOfertaCurso::route('/create'),
+            'edit' => Pages\EditOfertaCurso::route('/{record}/edit'),
+        ];
+    }
+
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->can('ofertas_curso.ver') ?? false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::canViewAny()
+            && (auth()->user()?->can('ofertas_curso.crear') ?? false);
+    }
+
+    public static function canEdit($record): bool
+    {
+        return static::canViewAny()
+            && (auth()->user()?->can('ofertas_curso.editar') ?? false);
+    }
+
+    public static function canDelete($record): bool
+    {
+        return false;
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return false;
+    }
+}
