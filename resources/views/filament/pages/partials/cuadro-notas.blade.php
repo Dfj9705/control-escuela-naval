@@ -3,6 +3,12 @@
 @elseif ($inscripciones->isEmpty())
     <p>Esta oferta todavía no tiene cadetes inscritos.</p>
 @else
+@if (! $ponderacionesCompletas)
+    <p class="mb-3 text-sm">
+        Los aportes configurados suman {{ number_format($aporteTotal, 2) }} de 100 puntos.
+        El cuadro muestra el acumulado disponible.
+    </p>
+@endif
     <div class="overflow-x-auto" tabindex="0" aria-label="Cuadro de notas">
         <table class="w-full text-sm">
             <thead>
@@ -17,6 +23,8 @@
                             </span>
                         </th>
                     @endforeach
+                    <th scope="col" class="px-3 py-2 text-right">Acumulado</th>
+<th scope="col" class="px-3 py-2 text-right">Nota preliminar</th>
                 </tr>
             </thead>
 
@@ -45,8 +53,28 @@
                                 @endif
                             </td>
                         @endforeach
+                        @php
+    $resultado = $consolidado[$inscripcion->id];
+@endphp
+
+<td class="px-3 py-2 text-right">
+    {{ number_format($resultado['acumulado'], 2) }}
+</td>
+
+<td class="px-3 py-2 text-right">
+    @if ($resultado['fuera_de_rango'] > 0)
+        Revisar punteos
+    @elseif (! $ponderacionesCompletas)
+        Revisar ponderaciones
+    @elseif ($resultado['pendientes'] > 0)
+        Pendiente ({{ $resultado['pendientes'] }})
+    @else
+        {{ number_format($resultado['nota_preliminar'], 2) }}
+    @endif
+</td>
                     </tr>
                 @endforeach
+
             </tbody>
         </table>
     </div>
