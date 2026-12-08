@@ -59,6 +59,52 @@
         </x-filament::section>
     @endif
 
+    <x-filament::section heading="Exámenes parciales">
+    @if ($parciales->isEmpty())
+        <p>Aún no tenés exámenes parciales calificados.</p>
+    @else
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b">
+                        <th scope="col" class="p-2 text-left">Asignatura</th>
+                        <th scope="col" class="p-2 text-left">Período</th>
+                        <th scope="col" class="p-2 text-left">Grupo</th>
+                        <th scope="col" class="p-2 text-left">Evaluación</th>
+                        <th scope="col" class="p-2 text-right">Punteo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($parciales as $calificacion)
+                        @php
+                            $evaluacion = $calificacion->evaluacionCurso;
+                            $oferta = $calificacion->inscripcionCurso->ofertaCurso;
+                            $periodo = $oferta->periodoAcademico;
+                        @endphp
+
+                        <tr class="border-b">
+                            <th scope="row" class="p-2 text-left font-medium">
+                                {{ $oferta->pensumCurso->curso->nombre }}
+                            </th>
+                            <td class="p-2">{{ $periodo->anio }}-{{ $periodo->numero }}</td>
+                            <td class="p-2">{{ $oferta->grupo }}</td>
+                            <td class="p-2">{{ $evaluacion->nombre }}</td>
+                            <td class="p-2 text-right">
+                                {{ $calificacion->punteo_obtenido }}
+                                / {{ $evaluacion->punteo_maximo }}
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+
+        @if ($parciales->hasPages())
+            <div class="mt-4">{{ $parciales->links() }}</div>
+        @endif
+    @endif
+</x-filament::section>
+
     <x-filament::section heading="Calificaciones finales">
     @if ($calificacionesFinales->isEmpty())
         <p>Aún no tenés calificaciones finales aprobadas.</p>

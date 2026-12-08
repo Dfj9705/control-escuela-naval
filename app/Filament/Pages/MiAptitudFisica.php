@@ -13,6 +13,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use App\Models\SancionDisciplinaria;
 use App\Models\InscripcionCurso;
+use App\Models\CalificacionCurso;
+use App\Models\EvaluacionCurso;
 class MiAptitudFisica extends Page implements HasTable
 {
     use InteractsWithTable;
@@ -90,10 +92,31 @@ class MiAptitudFisica extends Page implements HasTable
             ->sortByDesc('aprobado_at')
             ->values();
 
+        $parciales = CalificacionCurso::query()
+            ->whereHas(
+                'inscripcionCurso.asignacionSemestre',
+                fn(Builder $query): Builder =>
+                    $query->where('cadete_id', $cadete->getKey()),
+            )
+            ->whereHas(
+                'evaluacionCurso',
+                fn(Builder $query): Builder =>
+                    $query->where('tipo', EvaluacionCurso::TIPO_PARCIAL),
+            )
+            ->with([
+                'evaluacionCurso',
+                'inscripcionCurso.ofertaCurso.pensumCurso.curso',
+                'inscripcionCurso.ofertaCurso.periodoAcademico',
+            ])
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'parcialesPagina');
+
         return [
             'cadete' => $cadete,
             'sanciones' => $sanciones,
             'calificacionesFinales' => $calificacionesFinales,
+            'parciales' => $parciales,
         ];
     }
 
