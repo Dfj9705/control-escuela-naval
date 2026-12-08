@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\OfertaCurso;
+use App\Services\Academico\ConsolidadoOfertaCurso;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Pages\Page;
@@ -250,78 +251,6 @@ class MisCursos extends Page implements HasForms, HasTable
                     'filament.pages.partials.cuadro-notas',
                     app(ConsolidadoOfertaCurso::class)->preparar($oferta),
                 );
-
-                $evaluaciones = $oferta->evaluaciones()
-                    ->orderBy('numero')
-                    ->orderBy('id')
-                    ->get();
-
-                $erroresEsquema = app(ValidadorEsquemaEvaluacion::class)
-                    ->errores($oferta, $evaluaciones);
-
-                $inscripciones = $oferta->inscripciones()
-                    ->with(['asignacionSemestre.cadete.persona', 'calificaciones'])
-                    ->get()
-                    ->sortBy('asignacionSemestre.cadete.persona.nombre_completo', SORT_NATURAL | SORT_FLAG_CASE);
-                $evaluacionesPonderadas = $evaluaciones->filter(
-                    fn(EvaluacionCurso $evaluacion): bool => (float) $evaluacion->aporte_puntos > 0
-                );
-
-                $aporteTotalCentavos = $evaluacionesPonderadas->sum(
-                    fn(EvaluacionCurso $evaluacion): int =>
-                        (int) round((float) $evaluacion->aporte_puntos * 100)
-                );
-
-                $ponderacionesCompletas = $aporteTotalCentavos === 10000;
-
-                $consolidado = $inscripciones->mapWithKeys(
-                    function (InscripcionCurso $inscripcion) use ($evaluacionesPonderadas, $ponderacionesCompletas): array {
-                        $notas = $inscripcion->calificaciones->keyBy('evaluacion_curso_id');
-                        $acumulado = 0.0;
-                        $pendientes = 0;
-                        $fueraDeRango = 0;
-
-                        foreach ($evaluacionesPonderadas as $evaluacion) {
-                            $nota = $notas->get($evaluacion->id);
-
-                            if ($nota === null) {
-                                $pendientes++;
-                                continue;
-                            }
-
-                            $punteo = (float) $nota->punteo_obtenido;
-                            $maximo = (float) $evaluacion->punteo_maximo;
-
-                            if ($maximo <= 0 || $punteo < 0 || $punteo > $maximo) {
-                                $fueraDeRango++;
-                                continue;
-                            }
-
-                            $acumulado += ($punteo / $maximo) * (float) $evaluacion->aporte_puntos;
-                        }
-
-                        return [
-                            $inscripcion->id => [
-                                'acumulado' => $acumulado,
-                                'pendientes' => $pendientes,
-                                'fuera_de_rango' => $fueraDeRango,
-                                'nota_preliminar' => $ponderacionesCompletas
-                                    && $pendientes === 0
-                                    && $fueraDeRango === 0
-                                    ? $acumulado
-                                    : null,
-                            ],
-                        ];
-                    }
-                );
-                return view('filament.pages.partials.cuadro-notas', [
-                    'evaluaciones' => $evaluaciones,
-                    'inscripciones' => $inscripciones,
-                    'consolidado' => $consolidado,
-                    'aporteTotal' => $aporteTotalCentavos / 100,
-                    'ponderacionesCompletas' => $ponderacionesCompletas,
-                    'erroresEsquema' => $erroresEsquema,
-                ]);
             });
     }
 }

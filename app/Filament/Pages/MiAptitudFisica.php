@@ -12,7 +12,7 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use App\Models\SancionDisciplinaria;
-
+use App\Models\InscripcionCurso;
 class MiAptitudFisica extends Page implements HasTable
 {
     use InteractsWithTable;
@@ -55,9 +55,45 @@ class MiAptitudFisica extends Page implements HasTable
                 ->paginate(10, ['*'], 'sancionesPagina')
             : null;
 
+        $calificacionesFinales = InscripcionCurso::query()
+            ->whereHas('asignacionSemestre', fn(Builder $query): Builder =>
+                $query->where('cadete_id', $cadete->getKey()))
+            ->whereHas('ofertaCurso', fn(Builder $query): Builder =>
+                $query->whereNotNull('consolidado_aprobado_at'))
+            ->with([
+                'ofertaCurso.pensumCurso.curso',
+                'ofertaCurso.periodoAcademico',
+            ])
+            ->get()
+            ->map(function (InscripcionCurso $inscripcion) use ($cadete): ?array {
+                $oferta = $inscripcion->ofertaCurso;
+                $periodo = $oferta->periodoAcademico;
+
+                $resultado = collect($oferta->consolidado_aprobado['resultados'] ?? [])
+                    ->first(fn(array $fila): bool =>
+                        (int) $fila['inscripcion_curso_id'] === (int) $inscripcion->id
+                        && (int) $fila['cadete_id'] === (int) $cadete->getKey());
+
+                if ($resultado === null) {
+                    return null;
+                }
+
+                return [
+                    'curso' => $oferta->pensumCurso->curso->nombre,
+                    'periodo' => "{$periodo->anio}-{$periodo->numero}",
+                    'grupo' => $oferta->grupo,
+                    'nota_final' => $resultado['nota_final'],
+                    'aprobado_at' => $oferta->consolidado_aprobado_at,
+                ];
+            })
+            ->filter()
+            ->sortByDesc('aprobado_at')
+            ->values();
+
         return [
             'cadete' => $cadete,
             'sanciones' => $sanciones,
+            'calificacionesFinales' => $calificacionesFinales,
         ];
     }
 

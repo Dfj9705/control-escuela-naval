@@ -59,6 +59,39 @@
         </x-filament::section>
     @endif
 
+    <x-filament::section heading="Calificaciones finales">
+    @if ($calificacionesFinales->isEmpty())
+        <p>Aún no tenés calificaciones finales aprobadas.</p>
+    @else
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b">
+                        <th scope="col" class="p-2 text-left">Asignatura</th>
+                        <th scope="col" class="p-2 text-left">Período</th>
+                        <th scope="col" class="p-2 text-left">Grupo</th>
+                        <th scope="col" class="p-2 text-right">Nota final</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($calificacionesFinales as $calificacion)
+                        <tr class="border-b">
+                            <th scope="row" class="p-2 text-left font-medium">
+                                {{ $calificacion['curso'] }}
+                            </th>
+                            <td class="p-2">{{ $calificacion['periodo'] }}</td>
+                            <td class="p-2">{{ $calificacion['grupo'] }}</td>
+                            <td class="p-2 text-right">
+                                {{ $calificacion['nota_final'] }}
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+</x-filament::section>
+
     <x-filament::section heading="Aptitud física">
         {{ $this->table }}
     </x-filament::section>
