@@ -10,6 +10,7 @@ use App\Models\OfertaCurso;
 use App\Models\User;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -25,6 +26,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
 use App\Services\Academico\ConsolidadoOfertaCurso;
 use Illuminate\Contracts\View\View;
+use Filament\Actions\StaticAction;
 
 class OfertaCursoResource extends Resource
 {
@@ -193,6 +195,11 @@ class OfertaCursoResource extends Resource
                         ?: $record->instructor?->name
                         ?: 'Sin asignar')
                     ->placeholder('Sin asignar'),
+
+                Tables\Columns\TextColumn::make('consolidado_aprobado_at')
+                    ->label('Consolidado aprobado')
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('Pendiente'),
             ])
             ->modifyQueryUsing(fn($query) => $query->with('instructor.persona'))
             ->actions([
@@ -204,7 +211,32 @@ class OfertaCursoResource extends Resource
                         auth()->user()?->can('consolidados_curso.revisar') ?? false)
                     ->modalHeading('Revisión del consolidado')
                     ->modalWidth('7xl')
-                    ->modalSubmitAction(false)
+                    ->modalSubmitAction(
+                        function (StaticAction $action, OfertaCurso $record): StaticAction|false {
+                            $puedeAprobar = $record->consolidado_aprobado_at === null
+                                && (auth()->user()?->can('consolidados_curso.aprobar') ?? false);
+
+                            return $puedeAprobar ? $action : false;
+                        }
+                    )
+                    ->modalSubmitActionLabel('Aprobar consolidado')
+                    ->action(function (OfertaCurso $record, Tables\Actions\Action $action, ): void {
+                        $error = app(ConsolidadoOfertaCurso::class)->aprobar(
+                            $record,
+                            auth()->user(),
+                        );
+
+                        if ($error !== null) {
+                            Notification::make()->title($error)->warning()->send();
+                            $action->halt();
+                            return;
+                        }
+
+                        Notification::make()
+                            ->title('Consolidado aprobado')
+                            ->success()
+                            ->send();
+                    })
                     ->modalCancelActionLabel('Cerrar')
                     ->modalContent(function (OfertaCurso $record): View {
                         abort_unless(auth()->user()?->can('consolidados_curso.revisar'), 403);

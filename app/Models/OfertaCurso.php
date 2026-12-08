@@ -18,6 +18,13 @@ class OfertaCurso extends Model
         'esquema_evaluacion'
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'consolidado_aprobado_at' => 'datetime',
+            'consolidado_aprobado' => 'array',
+        ];
+    }
 
     public const ESQUEMAS_EVALUACION = [
         'ordinario_dos_parciales' => 'Ordinario con dos parciales',

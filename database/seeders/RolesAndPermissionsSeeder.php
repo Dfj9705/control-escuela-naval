@@ -111,6 +111,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'inscripciones_curso.crear',
             'evaluaciones_curso.configurar',
             'consolidados_curso.revisar',
+            'consolidados_curso.aprobar'
         ];
 
         foreach ($permissions as $permission) {
@@ -211,6 +212,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'inscripciones_curso.crear',
                 'evaluaciones_curso.configurar',
                 'consolidados_curso.revisar',
+                'consolidados_curso.aprobar'
             ]);
 
         Role::findByName('operador_pafe', 'web')

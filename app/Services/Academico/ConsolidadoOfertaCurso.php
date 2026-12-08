@@ -5,7 +5,8 @@ namespace App\Services\Academico;
 use App\Models\EvaluacionCurso;
 use App\Models\InscripcionCurso;
 use App\Models\OfertaCurso;
-
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
 class ConsolidadoOfertaCurso
 {
     public function __construct(
@@ -100,5 +101,68 @@ class ConsolidadoOfertaCurso
             'erroresEsquema' => $erroresEsquema,
             'listoParaAprobar' => $listoParaAprobar,
         ];
+    }
+
+    public function aprobar(OfertaCurso $oferta, User $usuario): ?string
+    {
+        abort_unless(
+            $usuario->can('ofertas_curso.ver')
+            && $usuario->can('consolidados_curso.revisar')
+            && $usuario->can('consolidados_curso.aprobar'),
+            403,
+        );
+
+        return DB::transaction(function () use ($oferta, $usuario): ?string {
+            $oferta = OfertaCurso::query()
+                ->lockForUpdate()
+                ->findOrFail($oferta->getKey());
+
+            if ($oferta->consolidado_aprobado_at !== null) {
+                return 'Esta oferta ya tiene un consolidado aprobado.';
+            }
+
+            $revision = $this->preparar($oferta);
+
+            if (!$revision['listoParaAprobar']) {
+                return 'Revisá el esquema y completá las notas requeridas antes de aprobar.';
+            }
+
+            $oferta->forceFill([
+                'consolidado_aprobado_at' => now(),
+                'consolidado_aprobado_por' => $usuario->getKey(),
+                'consolidado_aprobado' => [
+                    'esquema' => $oferta->esquema_evaluacion,
+                    'evaluaciones' => $revision['evaluaciones']
+                        ->map(fn(EvaluacionCurso $evaluacion): array => [
+                            'id' => $evaluacion->id,
+                            'nombre' => $evaluacion->nombre,
+                            'tipo' => $evaluacion->tipo,
+                            'numero' => $evaluacion->numero,
+                            'punteo_maximo' => $evaluacion->punteo_maximo,
+                            'aporte_puntos' => $evaluacion->aporte_puntos,
+                        ])
+                        ->values()
+                        ->all(),
+                    'resultados' => $revision['inscripciones']
+                        ->map(fn(InscripcionCurso $inscripcion): array => [
+                            'inscripcion_curso_id' => $inscripcion->id,
+                            'cadete_id' => $inscripcion->asignacionSemestre->cadete_id,
+                            'nota_final' => number_format(
+                                $revision['consolidado'][$inscripcion->id]['nota_preliminar'],
+                                2,
+                                '.',
+                                '',
+                            ),
+                            'punteos' => $inscripcion->calificaciones
+                                ->pluck('punteo_obtenido', 'evaluacion_curso_id')
+                                ->all(),
+                        ])
+                        ->values()
+                        ->all(),
+                ],
+            ])->save();
+
+            return null;
+        });
     }
 }
