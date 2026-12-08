@@ -13,6 +13,12 @@
 @else
     <p class="mb-4 text-sm">Esquema de evaluación válido.</p>
 @endif
+
+<p class="mb-4 text-sm font-medium">
+    {{ $listoParaAprobar
+        ? 'Consolidado listo para aprobación'
+        : 'Consolidado pendiente de completar' }}
+</p>
 @if ($evaluaciones->isEmpty())
     <p>Esta oferta todavía no tiene evaluaciones configuradas.</p>
 @elseif ($inscripciones->isEmpty())
@@ -77,12 +83,12 @@
 </td>
 
 <td class="px-3 py-2 text-right">
-    @if ($resultado['fuera_de_rango'] > 0)
-        Revisar punteos
-    @elseif (! $ponderacionesCompletas)
-        Revisar ponderaciones
-    @elseif ($resultado['pendientes'] > 0)
-        Pendiente ({{ $resultado['pendientes'] }})
+    @if ($resultado['fuera_de_rango'] !== [])
+        Revisar punteos: {{ implode(', ', $resultado['fuera_de_rango']) }}
+    @elseif ($resultado['pendientes'] !== [])
+        Pendiente: {{ implode(', ', $resultado['pendientes']) }}
+    @elseif ($resultado['nota_preliminar'] === null)
+        Revisar esquema
     @else
         {{ number_format($resultado['nota_preliminar'], 2) }}
     @endif

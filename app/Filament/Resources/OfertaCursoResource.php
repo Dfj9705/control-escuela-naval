@@ -23,6 +23,8 @@ use Filament\Forms\Get;
 use Filament\Forms\Set;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
+use App\Services\Academico\ConsolidadoOfertaCurso;
+use Illuminate\Contracts\View\View;
 
 class OfertaCursoResource extends Resource
 {
@@ -195,6 +197,23 @@ class OfertaCursoResource extends Resource
             ->modifyQueryUsing(fn($query) => $query->with('instructor.persona'))
             ->actions([
                 Tables\Actions\EditAction::make(),
+                Tables\Actions\Action::make('revisarConsolidado')
+                    ->label('Revisar consolidado')
+                    ->icon('heroicon-o-clipboard-document-check')
+                    ->authorize(fn(): bool =>
+                        auth()->user()?->can('consolidados_curso.revisar') ?? false)
+                    ->modalHeading('Revisión del consolidado')
+                    ->modalWidth('7xl')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Cerrar')
+                    ->modalContent(function (OfertaCurso $record): View {
+                        abort_unless(auth()->user()?->can('consolidados_curso.revisar'), 403);
+
+                        return view(
+                            'filament.pages.partials.cuadro-notas',
+                            app(ConsolidadoOfertaCurso::class)->preparar($record),
+                        );
+                    }),
             ]);
     }
 

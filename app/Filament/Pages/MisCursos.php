@@ -246,6 +246,11 @@ class MisCursos extends Page implements HasForms, HasTable
                     ->where('instructor_user_id', auth()->id())
                     ->findOrFail($record->getKey());
 
+                return view(
+                    'filament.pages.partials.cuadro-notas',
+                    app(ConsolidadoOfertaCurso::class)->preparar($oferta),
+                );
+
                 $evaluaciones = $oferta->evaluaciones()
                     ->orderBy('numero')
                     ->orderBy('id')
