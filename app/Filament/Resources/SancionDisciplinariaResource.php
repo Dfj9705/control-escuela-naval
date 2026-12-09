@@ -152,6 +152,10 @@ class SancionDisciplinariaResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn($query) => $query->withSum(
+                'cumplimientos as total_horas_cumplidas',
+                'horas_cumplidas',
+            ))
             ->columns([
                 Tables\Columns\TextColumn::make('id')
                     ->label('No.')
@@ -184,6 +188,22 @@ class SancionDisciplinariaResource extends Resource
                 Tables\Columns\TextColumn::make('estado')
                     ->label('Estado')
                     ->badge(),
+
+                Tables\Columns\TextColumn::make('total_horas_cumplidas')
+                    ->label('Horas cumplidas')
+                    ->state(fn(SancionDisciplinaria $record): ?int =>
+                        static::admiteCumplimientoPorHoras($record)
+                        ? (int) $record->total_horas_cumplidas
+                        : null)
+                    ->placeholder('—'),
+
+                Tables\Columns\TextColumn::make('saldo_horas')
+                    ->label('Saldo (h)')
+                    ->state(fn(SancionDisciplinaria $record): ?int =>
+                        static::admiteCumplimientoPorHoras($record)
+                        ? max(0, $record->cantidad_aplicada - (int) $record->total_horas_cumplidas)
+                        : null)
+                    ->placeholder('—'),
             ])
             ->defaultSort('id', 'desc')
 
@@ -193,6 +213,27 @@ class SancionDisciplinariaResource extends Resource
                     ->icon('heroicon-o-eye'),
 
                 static::registrarCumplimientoAction(),
+
+                Tables\Actions\Action::make('verCumplimiento')
+                    ->label('Ver cumplimiento')
+                    ->icon('heroicon-o-clock')
+                    ->authorize(fn(SancionDisciplinaria $record): bool => static::canView($record))
+                    ->visible(fn(SancionDisciplinaria $record): bool =>
+                        (int) $record->total_horas_cumplidas > 0)
+                    ->modalHeading('Historial de cumplimiento')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Cerrar')
+                    ->modalContent(function (SancionDisciplinaria $record) {
+                        abort_unless(static::canView($record), 403);
+
+                        return view('filament.disciplina.historial-cumplimiento', [
+                            'cumplimientos' => $record->cumplimientos()
+                                ->with('registradoPor')
+                                ->orderByDesc('fecha_cumplimiento')
+                                ->orderByDesc('id')
+                                ->get(),
+                        ]);
+                    }),
             ])
 
             ->bulkActions([]);
