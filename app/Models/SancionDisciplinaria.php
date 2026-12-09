@@ -117,4 +117,9 @@ class SancionDisciplinaria extends Model
     {
         return $this->hasMany(CumplimientoSancion::class);
     }
+
+    public function programacionesCumplimiento(): HasMany
+    {
+        return $this->hasMany(ProgramacionCumplimientoSancion::class);
+    }
 }

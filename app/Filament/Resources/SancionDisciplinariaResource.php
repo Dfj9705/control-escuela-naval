@@ -7,6 +7,7 @@ use App\Models\Cadete;
 use App\Models\FaltaDisciplinaria;
 use App\Models\Persona;
 use App\Models\SancionDisciplinaria;
+use App\Services\Disciplina\RegistrarCumplimientoSancion;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -393,38 +394,13 @@ class SancionDisciplinariaResource extends Resource
                     ->maxLength(1000),
             ])
             ->action(function (SancionDisciplinaria $record, array $data, Tables\Actions\Action $action, ): void {
-                abort_unless(
-                    auth()->user()?->can('sanciones_disciplinarias.registrar_cumplimiento'),
-                    403,
+                $error = app(RegistrarCumplimientoSancion::class)->registrar(
+                    sancionId: (int) $record->getKey(),
+                    fecha: $data['fecha_cumplimiento'],
+                    horas: (int) $data['horas_cumplidas'],
+                    usuario: auth()->user(),
+                    observacion: $data['observacion'] ?? null,
                 );
-
-                $error = DB::transaction(function () use ($record, $data): ?string {
-                    $sancion = SancionDisciplinaria::query()
-                        ->lockForUpdate()
-                        ->findOrFail($record->getKey());
-
-                    if (!static::admiteCumplimientoPorHoras($sancion)) {
-                        return 'La sanción debe estar confirmada y ser de horas o deméritos.';
-                    }
-
-                    $horas = (int) $data['horas_cumplidas'];
-                    $saldo = $sancion->cantidad_aplicada
-                        - (int) $sancion->cumplimientos()->sum('horas_cumplidas');
-
-                    if ($horas > $saldo) {
-                        return 'Las horas ingresadas superan el saldo pendiente de '
-                            . max(0, $saldo) . ' horas.';
-                    }
-
-                    $sancion->cumplimientos()->create([
-                        'fecha_cumplimiento' => $data['fecha_cumplimiento'],
-                        'horas_cumplidas' => $horas,
-                        'registrado_por' => auth()->id(),
-                        'observacion' => $data['observacion'] ?? null,
-                    ]);
-
-                    return null;
-                });
 
                 if ($error !== null) {
                     Notification::make()->title($error)->warning()->send();
