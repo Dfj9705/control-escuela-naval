@@ -67,6 +67,7 @@ class User extends Authenticatable implements FilamentUser
             'jefatura_estudios',
             'operador_pafe',
             'comandancia_cadetes',
+            'instructor',
         ]);
     }
 
