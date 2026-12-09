@@ -14,6 +14,8 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Filament\Infolists\Infolist;
+use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\DB;
 class SancionDisciplinariaResource extends Resource
 {
     protected static ?string $model = SancionDisciplinaria::class;
@@ -189,6 +191,8 @@ class SancionDisciplinariaResource extends Resource
                 Tables\Actions\ViewAction::make()
                     ->label('Ver detalle')
                     ->icon('heroicon-o-eye'),
+
+                static::registrarCumplimientoAction(),
             ])
 
             ->bulkActions([]);
@@ -311,5 +315,98 @@ class SancionDisciplinariaResource extends Resource
         ]);
     }
 
+
+    private static function registrarCumplimientoAction(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('registrarCumplimiento')
+            ->label('Registrar cumplimiento')
+            ->icon('heroicon-o-check-circle')
+            ->authorize(fn(): bool =>
+                auth()->user()?->can('sanciones_disciplinarias.registrar_cumplimiento')
+                ?? false)
+            ->visible(fn(SancionDisciplinaria $record): bool =>
+                static::admiteCumplimientoPorHoras($record))
+            ->form(fn(SancionDisciplinaria $record): array => [
+                Forms\Components\Placeholder::make('saldo_actual')
+                    ->label('Horas pendientes')
+                    ->content(fn(): string => (string) max(
+                        0,
+                        $record->cantidad_aplicada
+                        - (int) $record->cumplimientos()->sum('horas_cumplidas'),
+                    )),
+
+                Forms\Components\DatePicker::make('fecha_cumplimiento')
+                    ->label('Fecha de cumplimiento')
+                    ->default(today())
+                    ->maxDate(today())
+                    ->required(),
+
+                Forms\Components\TextInput::make('horas_cumplidas')
+                    ->label('Horas cumplidas')
+                    ->integer()
+                    ->minValue(1)
+                    ->required(),
+
+                Forms\Components\Textarea::make('observacion')
+                    ->label('Observación')
+                    ->maxLength(1000),
+            ])
+            ->action(function (SancionDisciplinaria $record, array $data, Tables\Actions\Action $action, ): void {
+                abort_unless(
+                    auth()->user()?->can('sanciones_disciplinarias.registrar_cumplimiento'),
+                    403,
+                );
+
+                $error = DB::transaction(function () use ($record, $data): ?string {
+                    $sancion = SancionDisciplinaria::query()
+                        ->lockForUpdate()
+                        ->findOrFail($record->getKey());
+
+                    if (!static::admiteCumplimientoPorHoras($sancion)) {
+                        return 'La sanción debe estar confirmada y ser de horas o deméritos.';
+                    }
+
+                    $horas = (int) $data['horas_cumplidas'];
+                    $saldo = $sancion->cantidad_aplicada
+                        - (int) $sancion->cumplimientos()->sum('horas_cumplidas');
+
+                    if ($horas > $saldo) {
+                        return 'Las horas ingresadas superan el saldo pendiente de '
+                            . max(0, $saldo) . ' horas.';
+                    }
+
+                    $sancion->cumplimientos()->create([
+                        'fecha_cumplimiento' => $data['fecha_cumplimiento'],
+                        'horas_cumplidas' => $horas,
+                        'registrado_por' => auth()->id(),
+                        'observacion' => $data['observacion'] ?? null,
+                    ]);
+
+                    return null;
+                });
+
+                if ($error !== null) {
+                    Notification::make()->title($error)->warning()->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                Notification::make()
+                    ->title('Cumplimiento registrado')
+                    ->success()
+                    ->send();
+            });
+    }
+
+    private static function admiteCumplimientoPorHoras(
+        SancionDisciplinaria $sancion,
+    ): bool {
+        return $sancion->estaConfirmada()
+            && in_array($sancion->tipo_sancion, [
+                SancionDisciplinaria::TIPO_HORAS,
+                SancionDisciplinaria::TIPO_DEMERITOS,
+            ], true);
+    }
 
 }

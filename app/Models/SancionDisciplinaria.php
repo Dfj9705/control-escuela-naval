@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SancionDisciplinaria extends Model
 {
@@ -110,5 +111,10 @@ class SancionDisciplinaria extends Model
     {
         return $this->estado === self::ESTADO_CONFIRMADA
             && $this->tipo_sancion === self::TIPO_DEMERITOS;
+    }
+
+    public function cumplimientos(): HasMany
+    {
+        return $this->hasMany(CumplimientoSancion::class);
     }
 }
