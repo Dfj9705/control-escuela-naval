@@ -110,6 +110,8 @@ class MisCursos extends Page implements HasForms, HasTable
     {
         return Tables\Actions\Action::make('registrarNota')
             ->label('Registrar nota')
+            ->visible(fn(OfertaCurso $record): bool =>
+                $record->consolidado_aprobado_at === null)
             ->icon('heroicon-o-pencil-square')
             ->modalHeading('Registrar nota')
             ->modalSubmitActionLabel('Guardar nota')
@@ -198,6 +200,10 @@ class MisCursos extends Page implements HasForms, HasTable
                 ->lockForUpdate()
                 ->findOrFail($record->getKey());
 
+
+            if ($oferta->consolidado_aprobado_at !== null) {
+                return 'Jefatura de Estudios ya aprobó el consolidado. Las notas están cerradas.';
+            }
             /** @var EvaluacionCurso|null $evaluacion */
             $evaluacion = $oferta->evaluaciones()
                 ->lockForUpdate()
