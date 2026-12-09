@@ -8,6 +8,7 @@ use App\Filament\Resources\OfertaCursoResource\RelationManagers\EvaluacionesRela
 use App\Filament\Resources\OfertaCursoResource\RelationManagers\InscripcionesRelationManager;
 use App\Models\OfertaCurso;
 use App\Models\User;
+use App\Services\Academico\RojosOfertaCurso;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -249,7 +250,7 @@ class OfertaCursoResource extends Resource
                     }),
 
                 Tables\Actions\Action::make('revisarRojos')
-                    ->label('Revisar rojos')
+                    ->label('Resultados reprobados')
                     ->icon('heroicon-o-clipboard-document-list')
                     ->authorize(fn(): bool =>
                         auth()->user()?->can('consolidados_curso.revisar') ?? false)
@@ -266,46 +267,33 @@ class OfertaCursoResource extends Resource
                             ->whereNotNull('consolidado_aprobado_at')
                             ->findOrFail($record->getKey());
 
-                        $copia = $oferta->consolidado_aprobado ?? [];
-
-                        $examenFinal = collect($copia['evaluaciones'] ?? [])
-                            ->first(fn(array $evaluacion): bool =>
-                                $evaluacion['tipo'] === EvaluacionCurso::TIPO_FINAL);
-
-                        $resultados = collect($copia['resultados'] ?? [])
-                            ->filter(fn(array $fila): bool =>
-                                is_numeric($fila['nota_final'] ?? null)
-                                && (float) $fila['nota_final'] < 70);
+                        $rojos = collect(app(RojosOfertaCurso::class)->obtener($oferta));
 
                         $inscripciones = $oferta->inscripciones()
-                            ->whereIn('id', $resultados->pluck('inscripcion_curso_id')->all())
-                            ->with('asignacionSemestre.cadete.persona')
+                            ->whereIn('id', $rojos->pluck('inscripcion_curso_id')->unique()->all())
+                            ->with(['asignacionSemestre.cadete.persona', 'arrestosAcademicos'])
                             ->get()
                             ->keyBy('id');
 
-                        $filas = $resultados->map(function (array $resultado) use ($inscripciones, $examenFinal, ): array {
-                            $inscripcionId = $resultado['inscripcion_curso_id'];
-                            $inscripcion = $inscripciones->get($inscripcionId);
-                            $cadete = $inscripcion?->asignacionSemestre?->cadete;
+                        $filas = $rojos->map(function (array $rojo) use ($inscripciones): array {
+                            $inscripcion = $inscripciones->get($rojo['inscripcion_curso_id']);
 
-                            $punteo = $examenFinal === null
-                                ? null
-                                : ($resultado['punteos'][$examenFinal['id']] ?? null);
+                            $arresto = $inscripcion?->arrestosAcademicos
+                                ->where('tipo_resultado', $rojo['tipo_resultado'])
+                                ->firstWhere('numero_resultado', $rojo['numero_resultado']);
 
-                            return [
-                                'cadete' => $cadete?->persona?->nombre_completo
-                                    ?? "Inscripción #{$inscripcionId}",
-                                'nota_final' => $resultado['nota_final'],
-                                'examen_final' => $punteo === null
-                                    ? '—'
-                                    : "{$punteo} / {$examenFinal['punteo_maximo']}",
+                            return $rojo + [
+                                'cadete' => $inscripcion?->asignacionSemestre?->cadete?->persona?->nombre_completo
+                                    ?? "Inscripción #{$rojo['inscripcion_curso_id']}",
+                                'arresto_registrado' => $arresto !== null,
                             ];
                         })->sortBy('cadete', SORT_NATURAL | SORT_FLAG_CASE)->values();
 
-                        return view('filament.academico.revisar-rojos', [
-                            'filas' => $filas,
-                        ]);
-                    }),
+                        return view('filament.academico.revisar-rojos', ['filas' => $filas]);
+                    })
+                ,
+
+
             ]);
     }
 
