@@ -30,9 +30,4 @@ class InscripcionCurso extends Model
         return $this->hasMany(CalificacionCurso::class);
     }
 
-    public function arrestosAcademicos(): HasMany
-    {
-        return $this->hasMany(ArrestoAcademico::class);
-    }
-
 }

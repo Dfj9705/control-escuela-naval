@@ -8,7 +8,6 @@ use App\Filament\Resources\OfertaCursoResource\RelationManagers\EvaluacionesRela
 use App\Filament\Resources\OfertaCursoResource\RelationManagers\InscripcionesRelationManager;
 use App\Models\OfertaCurso;
 use App\Models\User;
-use App\Services\Academico\RojosOfertaCurso;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -28,7 +27,6 @@ use Illuminate\Validation\Rules\Unique;
 use App\Services\Academico\ConsolidadoOfertaCurso;
 use Illuminate\Contracts\View\View;
 use Filament\Actions\StaticAction;
-use App\Models\EvaluacionCurso;
 
 class OfertaCursoResource extends Resource
 {
@@ -248,52 +246,6 @@ class OfertaCursoResource extends Resource
                             app(ConsolidadoOfertaCurso::class)->preparar($record),
                         );
                     }),
-
-                Tables\Actions\Action::make('revisarRojos')
-                    ->label('Resultados reprobados')
-                    ->icon('heroicon-o-clipboard-document-list')
-                    ->authorize(fn(): bool =>
-                        auth()->user()?->can('consolidados_curso.revisar') ?? false)
-                    ->visible(fn(OfertaCurso $record): bool =>
-                        $record->consolidado_aprobado_at !== null)
-                    ->modalHeading('Cursos reprobados para revisión')
-                    ->modalWidth('5xl')
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('Cerrar')
-                    ->modalContent(function (OfertaCurso $record): View {
-                        abort_unless(auth()->user()?->can('consolidados_curso.revisar'), 403);
-
-                        $oferta = OfertaCurso::query()
-                            ->whereNotNull('consolidado_aprobado_at')
-                            ->findOrFail($record->getKey());
-
-                        $rojos = collect(app(RojosOfertaCurso::class)->obtener($oferta));
-
-                        $inscripciones = $oferta->inscripciones()
-                            ->whereIn('id', $rojos->pluck('inscripcion_curso_id')->unique()->all())
-                            ->with(['asignacionSemestre.cadete.persona', 'arrestosAcademicos'])
-                            ->get()
-                            ->keyBy('id');
-
-                        $filas = $rojos->map(function (array $rojo) use ($inscripciones): array {
-                            $inscripcion = $inscripciones->get($rojo['inscripcion_curso_id']);
-
-                            $arresto = $inscripcion?->arrestosAcademicos
-                                ->where('tipo_resultado', $rojo['tipo_resultado'])
-                                ->firstWhere('numero_resultado', $rojo['numero_resultado']);
-
-                            return $rojo + [
-                                'cadete' => $inscripcion?->asignacionSemestre?->cadete?->persona?->nombre_completo
-                                    ?? "Inscripción #{$rojo['inscripcion_curso_id']}",
-                                'arresto_registrado' => $arresto !== null,
-                            ];
-                        })->sortBy('cadete', SORT_NATURAL | SORT_FLAG_CASE)->values();
-
-                        return view('filament.academico.revisar-rojos', ['filas' => $filas]);
-                    })
-                ,
-
-
             ]);
     }
 

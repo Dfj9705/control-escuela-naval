@@ -113,8 +113,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'consolidados_curso.revisar',
             'consolidados_curso.aprobar',
             'reportes_academicos.ver',
-
-            'sanciones_disciplinarias.registrar_cumplimiento',
         ];
 
         foreach ($permissions as $permission) {
@@ -182,7 +180,6 @@ class RolesAndPermissionsSeeder extends Seeder
                 'sanciones_disciplinarias.enviar_firma',
                 'sanciones_disciplinarias.confirmar',
                 'sanciones_disciplinarias.ver',
-                'sanciones_disciplinarias.registrar_cumplimiento',
 
             ]);
 
@@ -234,9 +231,6 @@ class RolesAndPermissionsSeeder extends Seeder
                 'jornadas_pafe.ver',
                 'intentos_pafe.confirmar',
                 'intentos_pafe.imprimir',
-                'sanciones_disciplinarias.confirmar',
-                'sanciones_disciplinarias.ver',
-                'sanciones_disciplinarias.registrar_cumplimiento',
             ]);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
