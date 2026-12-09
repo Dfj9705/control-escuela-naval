@@ -42,7 +42,11 @@ class EvaluacionesRelationManager extends RelationManager
                 ->required()
                 ->integer()
                 ->minValue(1)
-                ->maxValue(65535)
+                ->maxValue(fn(Get $get): int =>
+                    $this->getOwnerRecord()->esquema_evaluacion === 'octavo_pendiente'
+                    && $get('tipo') === EvaluacionCurso::TIPO_PARCIAL
+                    ? 1
+                    : 65535)
                 ->unique(
                     table: 'evaluaciones_curso',
                     column: 'numero',
