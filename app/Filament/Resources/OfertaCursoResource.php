@@ -27,6 +27,7 @@ use Illuminate\Validation\Rules\Unique;
 use App\Services\Academico\ConsolidadoOfertaCurso;
 use Illuminate\Contracts\View\View;
 use Filament\Actions\StaticAction;
+use App\Models\EvaluacionCurso;
 
 class OfertaCursoResource extends Resource
 {
@@ -245,6 +246,65 @@ class OfertaCursoResource extends Resource
                             'filament.pages.partials.cuadro-notas',
                             app(ConsolidadoOfertaCurso::class)->preparar($record),
                         );
+                    }),
+
+                Tables\Actions\Action::make('revisarRojos')
+                    ->label('Revisar rojos')
+                    ->icon('heroicon-o-clipboard-document-list')
+                    ->authorize(fn(): bool =>
+                        auth()->user()?->can('consolidados_curso.revisar') ?? false)
+                    ->visible(fn(OfertaCurso $record): bool =>
+                        $record->consolidado_aprobado_at !== null)
+                    ->modalHeading('Cursos reprobados para revisión')
+                    ->modalWidth('5xl')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Cerrar')
+                    ->modalContent(function (OfertaCurso $record): View {
+                        abort_unless(auth()->user()?->can('consolidados_curso.revisar'), 403);
+
+                        $oferta = OfertaCurso::query()
+                            ->whereNotNull('consolidado_aprobado_at')
+                            ->findOrFail($record->getKey());
+
+                        $copia = $oferta->consolidado_aprobado ?? [];
+
+                        $examenFinal = collect($copia['evaluaciones'] ?? [])
+                            ->first(fn(array $evaluacion): bool =>
+                                $evaluacion['tipo'] === EvaluacionCurso::TIPO_FINAL);
+
+                        $resultados = collect($copia['resultados'] ?? [])
+                            ->filter(fn(array $fila): bool =>
+                                is_numeric($fila['nota_final'] ?? null)
+                                && (float) $fila['nota_final'] < 70);
+
+                        $inscripciones = $oferta->inscripciones()
+                            ->whereIn('id', $resultados->pluck('inscripcion_curso_id')->all())
+                            ->with('asignacionSemestre.cadete.persona')
+                            ->get()
+                            ->keyBy('id');
+
+                        $filas = $resultados->map(function (array $resultado) use ($inscripciones, $examenFinal, ): array {
+                            $inscripcionId = $resultado['inscripcion_curso_id'];
+                            $inscripcion = $inscripciones->get($inscripcionId);
+                            $cadete = $inscripcion?->asignacionSemestre?->cadete;
+
+                            $punteo = $examenFinal === null
+                                ? null
+                                : ($resultado['punteos'][$examenFinal['id']] ?? null);
+
+                            return [
+                                'cadete' => $cadete?->persona?->nombre_completo
+                                    ?? "Inscripción #{$inscripcionId}",
+                                'nota_final' => $resultado['nota_final'],
+                                'examen_final' => $punteo === null
+                                    ? '—'
+                                    : "{$punteo} / {$examenFinal['punteo_maximo']}",
+                            ];
+                        })->sortBy('cadete', SORT_NATURAL | SORT_FLAG_CASE)->values();
+
+                        return view('filament.academico.revisar-rojos', [
+                            'filas' => $filas,
+                        ]);
                     }),
             ]);
     }
